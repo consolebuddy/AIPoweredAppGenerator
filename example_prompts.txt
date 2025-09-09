@@ -1,0 +1,3 @@
+Build me a task tracker app with login and a task list.
+Create a simple notes app with add-only notes.
+Make a contact list with add and toggle favorite.

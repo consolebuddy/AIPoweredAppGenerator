@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>AI App Generator (Simple)</title>
+    <style>
+      body{font-family:system-ui;margin:0}
+      header{padding:1rem;border-bottom:1px solid #eee}
+      main{display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 64px)}
+      aside{border-right:1px solid #eee;padding:1rem;overflow:auto}
+      section{padding:1rem;overflow:auto}
+      textarea{width:100%;min-height:120px}
+      pre{background:#fafafa;border:1px solid #eee;padding:1rem;white-space:pre-wrap}
+      iframe{width:100%;height:380px;border:1px solid #eee}
+      ul{font-family:ui-monospace,Menlo,Consolas,monospace}
+      button{padding:.5rem 1rem;margin-top:.5rem}
+    </style>
+  </head>
+  <body>
+    <header><h1>AI App Generator — Simple</h1></header>
+    <main>
+      <aside>
+        <label>Describe your app:</label>
+        <textarea id="prompt">Build me a task tracker app with login and a task list.</textarea>
+        <button id="gen">Generate</button>
+        <h3>Files</h3>
+        <ul id="files"></ul>
+      </aside>
+      <section>
+        <h3 id="title">Preview / Code</h3>
+        <div id="preview"></div>
+        <h3>Source</h3>
+        <pre id="code"></pre>
+      </section>
+    </main>
+    <script>
+      const filesEl = document.getElementById('files');
+      const codeEl = document.getElementById('code');
+      const previewEl = document.getElementById('preview');
+      const titleEl = document.getElementById('title');
+      let files = [];
+
+      function renderFiles(){
+        filesEl.innerHTML='';
+        files.forEach((f,i)=>{
+          const li=document.createElement('li'); li.textContent=f.path; li.style.cursor='pointer';
+          li.onclick=()=>select(i); filesEl.appendChild(li);
+        });
+      }
+      function select(i){
+        const f=files[i]; titleEl.textContent='Preview / Code — '+f.path; codeEl.textContent=f.content;
+        if(f.path.endsWith('.html')){
+          const blob = new Blob([f.content], {type:'text/html'});
+          const url = URL.createObjectURL(blob);
+          previewEl.innerHTML='';
+          const iframe=document.createElement('iframe'); iframe.setAttribute('sandbox','allow-scripts allow-same-origin');
+          iframe.src=url; previewEl.appendChild(iframe);
+        } else { previewEl.innerHTML='<em>Select an HTML file to preview.</em>'; }
+      }
+
+      document.getElementById('gen').onclick = async () => {
+        codeEl.textContent='Generating...'; previewEl.innerHTML='';
+        const prompt = document.getElementById('prompt').value;
+        try{
+          const res = await fetch('http://127.0.0.1:8000/generate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prompt})});
+          const data = await res.json(); files = data.files || []; renderFiles(); if(files.length) select(0);
+        }catch(err){
+          codeEl.textContent = 'Error: ' + err.message;
+        }
+      };
+    </script>
+  </body>
+</html>
